@@ -1,0 +1,9 @@
+name: objectdetectioncv
+channels:
+  - defaults
+dependencies:
+  - python=3.7.9
+  - pip
+  - pip:
+    - numpy==1.19.1
+    - opencv-python==4.4.0.42
