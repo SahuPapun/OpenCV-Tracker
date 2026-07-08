@@ -24,7 +24,7 @@ A classical OpenCV-based system with a modern **PyQt5 GUI** for tracking a singl
 ### Step 1: Clone or download the repository
 
 ```bash
-git clone <repository-url>
+git clone <https://github.com/SahuPapun/OpenCV-Tracker>
 cd OpenCV-Tracker-main
 ```
 
