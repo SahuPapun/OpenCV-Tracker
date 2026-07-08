@@ -277,6 +277,12 @@ class TrackingEngine:
         if self.selected_point is None:
             return None
 
+        # Check if point is very near the edge
+        margin = 10
+        x, y = self.selected_point
+        near_edge = (x <= margin or x >= self.frame_width - margin or 
+                     y <= margin or y >= self.frame_height - margin)
+
         tracked = None
 
         # Step 1: Optical flow
@@ -284,6 +290,13 @@ class TrackingEngine:
             tracked = self._optical_flow_track(
                 self.prev_gray, curr_gray, self.selected_point
             )
+            
+            if tracked == "OUT_OF_BOUNDS":
+                return None
+
+        # If optical flow failed and we were near the edge, it probably exited.
+        if tracked is None and near_edge:
+            return None
 
         # Step 2: Validate against contour
         if tracked is not None and contour is not None:
@@ -303,11 +316,22 @@ class TrackingEngine:
                     int(self.prev_position[0] + self._velocity[0]),
                     int(self.prev_position[1] + self._velocity[1]),
                 )
+                # Bounds check for prediction
+                if not (0 <= predicted[0] < self.frame_width and 0 <= predicted[1] < self.frame_height):
+                    return None
+                    
                 # Only use prediction if it's inside contour
                 if contour is not None and self._point_in_contour(
                     predicted, contour
                 ):
                     tracked = predicted
+
+        # Safety check: prevent huge jumps to completely different objects
+        if tracked is not None and self.selected_point is not None:
+            dist = math.hypot(tracked[0] - self.selected_point[0], tracked[1] - self.selected_point[1])
+            max_jump = max(50.0, np.linalg.norm(self._velocity) * 4)
+            if dist > max_jump:
+                return None
 
         return tracked
 
@@ -324,6 +348,8 @@ class TrackingEngine:
             # Bounds check
             if 0 <= new_x < self.frame_width and 0 <= new_y < self.frame_height:
                 return (new_x, new_y)
+            else:
+                return "OUT_OF_BOUNDS"
 
         return None
 
